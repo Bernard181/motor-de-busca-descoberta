@@ -10,7 +10,7 @@ Chat de pesquisa em português, conectado ao vault Obsidian. Cada envio relê as
 
 ## Decisões
 
-- O modelo padrão é `gemma-4-26b-a4b-it` pela Gemini API. Consulte [[../01_Topicos/Desenvolvimento/Modelos de IA]] para a razão e as fontes.
+- O modelo padrão é `gemma-4-26b-a4b-it` pela Gemini API, com `thinkingLevel: minimal` para reservar saída ao texto final. Consulte [[../01_Topicos/Desenvolvimento/Modelos de IA]] para a razão e as fontes.
 - O servidor limita-se a `127.0.0.1` e lê a chave do processo ou do `.env.local` ignorado pelo Git. A opção **Conectar API** do frontend guarda a chave somente na memória do backend.
 - Os diretórios `01_Topicos`, `02_Fontes`, `03_Pesquisas` e `04_Projetos` são percorridos novamente em cada consulta. O ranking atual usa correspondência de palavras.
 - A aplicação não chama o modelo nem declara fonte verificada quando está sem chave.

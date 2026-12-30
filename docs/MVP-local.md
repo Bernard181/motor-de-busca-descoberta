@@ -11,7 +11,7 @@
 
 ## Modelo escolhido
 
-O padrão é `gemma-4-26b-a4b-it`, hospedado pela Gemini API. A documentação Gemma lista Gemma 4 26B A4B e 31B como variantes hospedadas; tamanhos menores precisam ser executados em infraestrutura própria. Nano é um caminho de execução no dispositivo, principalmente Android, e não substitui este backend web.
+O padrão é `gemma-4-26b-a4b-it`, hospedado pela Gemini API. O pedido define `thinkingLevel: minimal` para priorizar uma resposta final em texto e evitar que o limite de saída seja consumido pelo raciocínio. A documentação Gemma lista Gemma 4 26B A4B e 31B como variantes hospedadas; tamanhos menores precisam ser executados em infraestrutura própria. Nano é um caminho de execução no dispositivo, principalmente Android, e não substitui este backend web.
 
 ## Iniciar no Windows
 

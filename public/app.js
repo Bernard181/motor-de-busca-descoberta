@@ -208,7 +208,7 @@ async function sendPrompt(rawText) {
   if (!chat) { chat = { id: newId(), title: text.slice(0, 46), messages: [], createdAt: Date.now() }; state.chats.unshift(chat); state.activeId = chat.id; }
   if (chat.messages.length === 0) chat.title = text.replace(/\s+/g, ' ').slice(0, 46) + (text.length > 46 ? '…' : '');
   chat.messages.push({ role: 'user', text });
-  const history = chat.messages.slice(0, -1).slice(-6).filter(message => message.role === 'user' || (message.role === 'model' && message.mode !== 'error')).map(message => ({ role: message.role, text: message.text.slice(-1_200) }));
+  const history = chat.messages.slice(0, -1).slice(-6).filter(message => message.role === 'user' || (message.role === 'model' && message.mode === 'gemma')).map(message => ({ role: message.role, text: message.text.slice(-1_200) }));
   state.busy = true; $('#prompt').value = ''; $('#prompt').style.height = 'auto'; $('#send-button').disabled = true;
   await refreshTopics();
   renderHistory(); renderConversation();
@@ -235,7 +235,7 @@ $('#close-config').addEventListener('click', () => $('#config-dialog').close());
 $('#config-form').addEventListener('submit', async event => {
   event.preventDefault();
   const key = $('#api-key').value.trim();
-  const button = $('#save-config'); button.disabled = true; button.textContent = 'Conectando…'; $('#config-error').textContent = '';
+  const button = $('#save-config'); button.disabled = true; button.textContent = 'Validando no Gemini…'; $('#config-error').textContent = '';
   try {
     const response = await fetch('/api/config', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ apiKey: key }) });
     const data = await response.json();

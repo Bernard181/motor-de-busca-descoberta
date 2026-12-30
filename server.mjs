@@ -136,6 +136,41 @@ function groundingSources(candidate) {
   });
 }
 
+async function validateGemmaKey(apiKey) {
+  let response;
+  try {
+    response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: 'Responda somente: OK' }] }],
+        generationConfig: { maxOutputTokens: 128, thinkingConfig: { thinkingLevel: 'minimal' } },
+      }),
+      signal: AbortSignal.timeout(30_000),
+    });
+  } catch {
+    return { ok: false, status: 502, error: 'Não consegui alcançar a Gemini API. Confira a conexão e tente novamente.' };
+  }
+  const payload = await response.json().catch(() => ({}));
+  const providerCode = typeof payload.error?.status === 'string' ? payload.error.status.replace(/[^A-Z_]/g, '').slice(0, 40) : '';
+  if (!response.ok) {
+    const error = response.status === 401 || response.status === 403
+      ? `Gemini negou a chave ou o acesso ao modelo (HTTP ${response.status}${providerCode ? `, ${providerCode}` : ''}).`
+      : response.status === 429
+        ? 'Gemini atingiu um limite de uso. Tente conectar mais tarde.'
+        : `Gemini recusou o teste (HTTP ${response.status}${providerCode ? `, ${providerCode}` : ''}).`;
+    return { ok: false, status: response.status === 429 ? 503 : 400, error };
+  }
+  const parts = payload.candidates?.[0]?.content?.parts || [];
+  const text = parts.filter(part => typeof part.text === 'string' && !part.thought).map(part => part.text).join('').trim();
+  if (!text) {
+    const reason = payload.candidates?.[0]?.finishReason || 'sem motivo informado';
+    console.error(`Gemma key validation returned no final text: finishReason=${reason}; partCount=${parts.length}; thoughtParts=${parts.filter(part => part.thought === true).length}`);
+    return { ok: false, status: 502, error: `A chave foi aceita, mas o Gemma não retornou texto final (${reason}).` };
+  }
+  return { ok: true };
+}
+
 async function generateWithGemma({ prompt, history, topic, vault }) {
   const apiKey = process.env.GEMINI_API_KEY || runtimeApiKey;
   if (!apiKey) return null;
@@ -162,7 +197,11 @@ async function generateWithGemma({ prompt, history, topic, vault }) {
       systemInstruction: { parts: [{ text: systemInstruction }] },
       contents,
       tools: [{ googleSearch: {} }],
-      generationConfig: { temperature: 0.25, maxOutputTokens: 2400 },
+      generationConfig: {
+        temperature: 0.25,
+        maxOutputTokens: 4096,
+        thinkingConfig: { thinkingLevel: 'minimal' },
+      },
     }),
     signal: AbortSignal.timeout(60_000),
   });
@@ -170,11 +209,29 @@ async function generateWithGemma({ prompt, history, topic, vault }) {
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
     const status = response.status === 401 || response.status === 403 ? 502 : response.status === 429 ? 503 : 502;
-    throw Object.assign(new Error(status === 503 ? 'O Gemini está ocupado ou atingiu o limite de uso. Tente de novo em instantes.' : 'O Gemini recusou a solicitação. Confira o acesso ao modelo e tente novamente.'), { status });
+    const providerCode = typeof payload.error?.status === 'string' ? payload.error.status.replace(/[^A-Z_]/g, '').slice(0, 40) : 'SEM_CODIGO';
+    const message = response.status === 401 || response.status === 403
+      ? `O Gemini negou a autenticação ou o acesso ao modelo (HTTP ${response.status}, ${providerCode}). Confira a chave e a disponibilidade do modelo.`
+      : response.status === 429
+        ? `O Gemini limitou a solicitação (HTTP 429, ${providerCode}). Tente de novo mais tarde.`
+        : `O Gemini recusou a solicitação (HTTP ${response.status}, ${providerCode}). Confira o modelo e os parâmetros.`;
+    throw Object.assign(new Error(message), { status });
   }
   const candidate = payload.candidates?.[0];
-  const text = (candidate?.content?.parts || []).filter(part => typeof part.text === 'string' && !part.thought).map(part => part.text).join('\n').trim();
-  if (!text) throw Object.assign(new Error('O modelo não retornou uma resposta de texto.'), { status: 502 });
+  const parts = candidate?.content?.parts || [];
+  const text = parts.filter(part => typeof part.text === 'string' && !part.thought).map(part => part.text).join('\n').trim();
+  if (!text) {
+    const diagnostic = {
+      finishReason: candidate?.finishReason || 'ausente',
+      candidateCount: Array.isArray(payload.candidates) ? payload.candidates.length : 0,
+      partCount: parts.length,
+      hiddenThoughtPartCount: parts.filter(part => part.thought === true).length,
+      promptBlocked: Boolean(payload.promptFeedback?.blockReason),
+    };
+    console.error(`Gemma response lacked final text: ${JSON.stringify(diagnostic)}`);
+    const reason = diagnostic.promptBlocked ? 'a solicitação foi bloqueada pelo filtro do provedor' : `o motivo informado foi ${diagnostic.finishReason}`;
+    throw Object.assign(new Error(`O Gemma respondeu sem texto final (${reason}). Tente simplificar a pergunta ou confira os logs locais do servidor.`), { status: 502 });
+  }
   const sources = groundingSources(candidate);
   return {
     text,
@@ -228,7 +285,10 @@ const server = createServer(async (req, res) => {
       }
       const body = await readJson(req);
       if (typeof body.apiKey !== 'string' || body.apiKey.trim().length < 20 || body.apiKey.trim().length > 512) return json(res, 400, { error: 'A chave não tem um formato válido.' });
-      runtimeApiKey = body.apiKey.trim();
+      const candidateKey = body.apiKey.trim();
+      const validation = await validateGemmaKey(candidateKey);
+      if (!validation.ok) return json(res, validation.status, { error: validation.error });
+      runtimeApiKey = candidateKey;
       return json(res, 200, { ok: true, stored: 'memory-only' });
     }
     if (req.method === 'POST' && url.pathname === '/api/chat') {
