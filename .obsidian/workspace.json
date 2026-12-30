@@ -1,0 +1,21 @@
+{
+  "main": {
+    "id": "main",
+    "type": "split",
+    "children": [
+      {
+        "id": "painel",
+        "type": "tabs",
+        "children": [
+          { "id": "painel-tab", "type": "leaf", "state": { "type": "markdown", "state": { "file": "00_Inicio/Painel.md", "mode": "preview", "source": false } } }
+        ],
+        "currentTab": 0
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": { "id": "left", "type": "split", "children": [], "direction": "horizontal", "width": 300 },
+  "right": { "id": "right", "type": "split", "children": [], "direction": "horizontal", "width": 300 },
+  "active": "painel-tab",
+  "lastOpenFiles": ["00_Inicio/Painel.md", "README.md"]
+}
