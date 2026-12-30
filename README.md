@@ -1,6 +1,10 @@
-# Discovery Engine | Base de conhecimento
+# Skyfall — Discovery Engine
 
-Este repositório também é um vault do Obsidian. Abra esta pasta no Obsidian com **Open folder as vault**.
+Este repositório é a base de conhecimento do projeto e também funciona como um vault do Obsidian. Abra esta pasta no Obsidian com **Open folder as vault**.
+
+## MVP web
+
+O frontend e o backend locais ficam em `public/` e `server.mjs`. Para iniciar, siga o guia [MVP local](docs/MVP-local.md). O app relê as notas do vault a cada investigação.
 
 ## Comece por aqui
 

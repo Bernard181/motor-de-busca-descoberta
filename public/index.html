@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#09111e">
+    <meta name="description" content="Assistente de pesquisa que trabalha com sua base de conhecimento e fontes verificáveis.">
+    <title>Skyfall — Motor de descoberta</title>
+    <link rel="icon" href="/brand/skyfall-logo.png">
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside id="sidebar" class="sidebar" aria-label="Navegação principal">
+        <a class="brand" href="#" data-view="chat" aria-label="Skyfall, início">
+          <img src="/brand/skyfall-logo.png" alt="Skyfall">
+          <span class="brand-caption">MOTOR DE DESCOBERTA</span>
+        </a>
+        <button class="new-chat" id="new-chat"><span class="plus-icon">＋</span> Nova investigação</button>
+        <div class="side-section">
+          <span class="section-label">ESPAÇO DE TRABALHO</span>
+          <button class="nav-item active" data-view="chat"><span class="nav-icon">◉</span> Descobrir</button>
+          <button class="nav-item" data-view="knowledge"><span class="nav-icon">▤</span> Base de conhecimento <span class="nav-count" id="topic-count">3</span></button>
+          <button class="nav-item" data-view="sources"><span class="nav-icon">↗</span> Critérios de fontes</button>
+        </div>
+        <div class="history-section">
+          <div class="history-heading"><span class="section-label">RECENTES</span><span class="history-dot"></span></div>
+          <div id="history-list" class="history-list"><span class="empty-history">Suas investigações aparecem aqui</span></div>
+        </div>
+        <div class="sidebar-bottom">
+          <div class="vault-status"><span class="status-light"></span><div><strong>Vault conectado</strong><small>Leitura atualizada a cada pergunta</small></div></div>
+          <div class="profile-row"><span class="profile-mark">S</span><div><strong>Skyfall</strong><small>Pesquisa com evidências</small></div><span class="profile-menu">···</span></div>
+        </div>
+      </aside>
+
+      <main class="main-panel">
+        <header class="topbar">
+          <div class="mobile-brand"><button class="mobile-menu" id="mobile-menu" type="button" aria-label="Abrir navegação">☰</button><img src="/brand/skyfall-logo.png" alt="Skyfall"><span>Skyfall</span></div>
+          <div class="crumb"><span>Workspace</span><span class="crumb-sep">/</span><strong id="view-label">Descobrir</strong></div>
+          <div class="topbar-right"><span class="model-pill"><span class="spark">✦</span><span id="model-name">Gemma 4</span><span class="model-state" id="model-state">DEMO</span></span><button class="connect-button" id="connect-button" type="button">Conectar API</button><button class="icon-button" aria-label="Ajuda" title="Ajuda">?</button></div>
+        </header>
+
+        <section id="chat-view" class="chat-view">
+          <div id="welcome" class="welcome">
+            <div class="eyebrow"><span class="eyebrow-line"></span> CURIOSIDADE EM MOVIMENTO <span class="eyebrow-line"></span></div>
+            <div class="welcome-orbit"><div class="orbit-ring ring-one"></div><div class="orbit-ring ring-two"></div><div class="orbit-core">✦</div><span class="orbit-star star-a">✳</span><span class="orbit-star star-b">·</span></div>
+            <h1>O que você quer<br><em>descobrir?</em></h1>
+            <p class="welcome-copy">Investigue uma ideia. A Skyfall consulta seu vault, cruza fontes e mostra de onde vieram as respostas.</p>
+            <div class="suggestion-grid">
+              <button class="suggestion" data-prompt="Como escolher um microcontrolador para um projeto com sensores?"><span class="suggestion-icon violet">⌁</span><span><strong>Explorar eletrônica</strong><small>Do circuito à escolha de componentes</small></span><span class="suggestion-arrow">↗</span></button>
+              <button class="suggestion" data-prompt="Quais práticas ajudam a estruturar um projeto de software confiável?"><span class="suggestion-icon blue">⌘</span><span><strong>Entender desenvolvimento</strong><small>Arquitetura, ferramentas e boas práticas</small></span><span class="suggestion-arrow">↗</span></button>
+              <button class="suggestion" data-prompt="Como avaliar se uma fonte é confiável para uma pesquisa?"><span class="suggestion-icon gold">⌕</span><span><strong>Fazer uma pesquisa</strong><small>Fontes, evidências e método</small></span><span class="suggestion-arrow">↗</span></button>
+            </div>
+          </div>
+          <div id="conversation" class="conversation hidden" aria-live="polite"></div>
+          <div class="composer-area">
+            <form id="chat-form" class="composer">
+              <label class="sr-only" for="prompt">Escreva sua pergunta</label>
+              <textarea id="prompt" rows="1" maxlength="4000" placeholder="Pergunte algo para investigar..." required></textarea>
+              <div class="composer-bottom"><div class="composer-tools"><button class="topic-select" type="button" id="topic-select" aria-label="Selecionar tópico"><span class="topic-symbol">◌</span><span id="selected-topic">Todos os tópicos</span><span class="chevron">⌄</span></button><span class="composer-hint">O vault será relido nesta investigação</span></div><button class="send-button" id="send-button" type="submit" aria-label="Enviar pergunta"><span>↑</span></button></div>
+            </form>
+            <div id="topic-menu" class="topic-menu hidden" role="listbox" aria-label="Tópicos do vault"></div>
+            <p class="composer-note"><span class="note-lock">◈</span> Respostas podem conter erros. Confira as fontes antes de usar informações importantes.</p>
+          </div>
+        </section>
+
+        <section id="knowledge-view" class="content-view hidden">
+          <div class="content-heading"><span class="page-eyebrow">CONTEXTO LOCAL</span><h1>Base de conhecimento</h1><p>Estas notas são lidas novamente a cada investigação e orientam o modelo.</p></div>
+          <div id="knowledge-grid" class="knowledge-grid"></div>
+          <div class="vault-callout"><span class="callout-icon">↻</span><div><strong>Atualizada em tempo real</strong><p>Edite uma nota no Obsidian. A próxima pergunta vai receber o conteúdo salvo mais recente.</p></div></div>
+        </section>
+
+        <section id="sources-view" class="content-view hidden">
+          <div class="content-heading"><span class="page-eyebrow">CONFIANÇA E EVIDÊNCIA</span><h1>Critérios de fontes</h1><p>Regras carregadas do seu vault antes de cada pesquisa.</p></div>
+          <div class="criteria-list">
+            <article class="criterion"><span>01</span><div><h2>Três fontes verificadas</h2><p>A resposta busca pelo menos três URLs abertas e relevantes. Se a busca encontrar menos, a interface deixa a insuficiência explícita.</p></div></article>
+            <article class="criterion"><span>02</span><div><h2>Prioridade para fontes primárias</h2><p>Documentação oficial, artigos originais e órgãos responsáveis vêm primeiro. Guias universitários ajudam a interpretar o tema.</p></div></article>
+            <article class="criterion"><span>03</span><div><h2>Wikipedia como orientação</h2><p>Ajuda a entender conceitos e descobrir referências. Afirmações importantes precisam de confirmação independente.</p></div></article>
+            <article class="criterion"><span>04</span><div><h2>Limites à vista</h2><p>Fatos, inferências, conflitos e lacunas devem aparecer separados. O modelo não deve criar fontes ou datas.</p></div></article>
+          </div>
+        </section>
+        <footer class="main-footer"><span>SKYFALL · MOTOR DE DESCOBERTA</span><span id="footer-status">Conectando ao vault…</span></footer>
+      </main>
+    </div>
+    <dialog id="config-dialog" class="config-dialog">
+      <form id="config-form" method="dialog">
+        <div class="dialog-heading"><span class="dialog-mark">✦</span><button class="dialog-close" id="close-config" type="button" aria-label="Fechar">×</button></div>
+        <span class="page-eyebrow">CHAVE LOCAL DO GOOGLE AI STUDIO</span>
+        <h2>Conecte o Gemma 4</h2>
+        <p>A chave vai para o servidor em <code>127.0.0.1</code> e fica só na memória enquanto ele estiver aberto. Ela não é salva no navegador, no vault ou no GitHub.</p>
+        <label class="sr-only" for="api-key">Chave Gemini</label>
+        <input id="api-key" class="api-key-input" type="password" autocomplete="off" spellcheck="false" placeholder="Cole sua chave do Google AI Studio" required>
+        <div id="config-error" class="config-error" role="alert"></div>
+        <button id="save-config" class="dialog-submit" type="submit">Conectar com segurança <span>↗</span></button>
+        <small>Para apagar a chave da memória, pare e reinicie o servidor local.</small>
+      </form>
+    </dialog>
+    <script src="/app.js" defer></script>
+  </body>
+</html>
